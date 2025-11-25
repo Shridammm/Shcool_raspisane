@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Школьное расписание</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f2f6ff;
+      padding: 20px;
+    }
+    h1 { text-align: center; }
+    .day {
+      background: white;
+      padding: 15px;
+      margin-bottom: 20px;
+      border-radius: 10px;
+      box-shadow: 0 0 10px rgba(0,0,0,0.1);
+    }
+    .lesson {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+    input[type="text"], select {
+      flex: 1;
+      padding: 6px;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+    }
+    button {
+      padding: 10px 16px;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      background: #4a71ff;
+      color: white;
+      font-weight: bold;
+      margin-top: 10px;
+    }
+    button:hover { background: #3d5ee6; }
+    .link a {
+      color: #1b4dff;
+      text-decoration: none;
+      font-weight: bold;
+    }
+    .class-select {
+      background: white;
+      padding: 15px;
+      border-radius: 10px;
+      margin-bottom: 20px;
+      box-shadow: 0 0 10px rgba(0,0,0,0.1);
+    }
+  </style>
+</head>
+<body>
+
+<h1>Школьное расписание</h1>
+
+<div class="class-select">
+  <h3>Выберите класс</h3>
+  <select id="classPicker" onchange="switchClass()">
+    <option value="5">5 класс</option>
+    <option value="6">6 класс</option>
+    <option value="7">7 класс</option>
+    <option value="8">8 класс</option>
+    <option value="9">9 класс</option>
+  </select>
+</div>
+
+<p>Это страница для учеников. Учитель может менять данные ниже.</p>
+
+<div id="schedule"></div>
+
+<h2>Редактор расписания</h2>
+<p>Заполните уроки и ссылки для выбранного класса, затем сохраните.</p>
+<div id="editor"></div>
+<button onclick="saveSchedule()">Сохранить расписание</button>
+
+<script>
+// Структура по классам
+let classes = {
+  '5': {},
+  '6': {},
+  '7': {},
+  '8': {},
+  '9': {}
+};
+
+// Стандартные дни
+const defaultDays = ['Понедельник','Вторник','Среда','Четверг','Пятница'];
+
+// Загружаем сохранения
+if(localStorage.schoolClasses){
+  classes = JSON.parse(localStorage.schoolClasses);
+}
+
+let currentClass = '5A';
+
+// Если класс пустой — создаём структуру
+function ensureClassStructure(cls){
+  if(Object.keys(classes[cls]).length === 0){
+    defaultDays.forEach(day => classes[cls][day] = []);
+  }
+}
+
+function switchClass(){
+  currentClass = document.getElementById('classPicker').value;
+  ensureClassStructure(currentClass);
+  renderEditor();
+  renderSchedule();
+}
+
+function renderEditor(){
+  const editor = document.getElementById('editor');
+  editor.innerHTML = '';
+
+  for(const day in classes[currentClass]){
+    const block = document.createElement('div');
+    block.className = 'day';
+
+    block.innerHTML = `<h3>${day}</h3>`;
+
+    classes[currentClass][day].forEach((lesson, idx) => {
+      block.innerHTML += `
+        <div class='lesson'>
+          <input type='text' value='${lesson.name}' placeholder='Название урока' onchange='updateLesson("${day}", ${idx}, this.value, null)' />
+          <input type='text' value='${lesson.link}' placeholder='Ссылка на урок' onchange='updateLesson("${day}", ${idx}, null, this.value)' />
+        </div>`;
+    });
+
+    block.innerHTML += `<button onclick='addLesson("${day}")'>Добавить урок</button>`;
+    editor.appendChild(block);
+  }
+}
+
+function updateLesson(day, idx, name, link){
+  if(name !== null) classes[currentClass][day][idx].name = name;
+  if(link !== null) classes[currentClass][day][idx].link = link;
+  renderSchedule();
+}
+
+function addLesson(day){
+  classes[currentClass][day].push({name: '', link: ''});
+  renderEditor();
+  renderSchedule();
+}
+
+function renderSchedule(){
+  const schedule = document.getElementById('schedule');
+  schedule.innerHTML = '';
+
+  for(const day in classes[currentClass]){
+    const block = document.createElement('div');
+    block.className = 'day';
+    block.innerHTML = `<h3>${day}</h3>`;
+
+    classes[currentClass][day].forEach(lesson => {
+      if(lesson.name.trim() === '') return;
+      block.innerHTML += `
+        <div class='link'>
+          ▶ ${lesson.name}: <a href='${lesson.link}' target='_blank'>Перейти</a>
+        </div>`;
+    });
+
+    schedule.appendChild(block);
+  }
+}
+
+function saveSchedule(){
+  localStorage.schoolClasses = JSON.stringify(classes);
+  alert('Расписание сохранено!');
+}
+
+ensureClassStructure(currentClass);
+switchClass();
+</script>
+
+</body>
+</html>
